@@ -1,0 +1,20 @@
+
+There is 1 interface on the system:
+
+    Name                   : Wireless Network Connection
+    Description            : Broadcom 802.11n Network Adapter
+    GUID                   : 99999999-8888-7777-6666-555555555555
+    Physical address       : aa:bb:cc:44:55:66
+    State                  : connected
+    SSID                   : OldNet
+    BSSID                  : 00:11:22:33:44:55
+    Network type           : Infrastructure
+    Radio type             : 802.11n
+    Authentication         : WPA2-Personal
+    Cipher                 : CCMP
+    Connection mode        : Profile
+    Channel                : 11
+    Receive rate (Mbps)    : 72
+    Transmit rate (Mbps)   : 72
+    Signal                 : 60%
+    Profile                : OldNet

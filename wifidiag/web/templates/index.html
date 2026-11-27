@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WiFi Diagnostics</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <!--
+    Chart.js is served from this project, not from a CDN. That is deliberate:
+    this is a tool for diagnosing a broken internet connection, and a CDN link
+    would make the dashboard go blank exactly when it is needed most.
+  -->
+  <script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>
+</head>
+<body>
+
+<header class="page-header">
+  <div>
+    <h1>WiFi Diagnostics</h1>
+    <p class="subtitle" id="network-line">loading&hellip;</p>
+  </div>
+  <div class="freshness" id="freshness" hidden>
+    <span class="dot" id="freshness-dot"></span>
+    <span id="freshness-text"></span>
+  </div>
+</header>
+
+<!-- Shown instead of everything else when there is no database yet. -->
+<div class="empty" id="empty-state" hidden>
+  <h2>No samples yet</h2>
+  <p>Start the logger and this page will fill in:</p>
+  <pre>python -m wifidiag.runner</pre>
+</div>
+
+<main id="dashboard" hidden>
+
+  <section class="tiles" aria-label="Current status">
+    <div class="tile">
+      <span class="tile-label">Network</span>
+      <span class="tile-value" id="tile-ssid">&mdash;</span>
+      <span class="tile-note" id="tile-bssid"></span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Signal</span>
+      <span class="tile-value" id="tile-signal">&mdash;</span>
+      <span class="tile-note" id="tile-signal-dbm"></span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Channel</span>
+      <span class="tile-value" id="tile-channel">&mdash;</span>
+      <span class="tile-note" id="tile-radio"></span>
+    </div>
+    <!--
+      The coloured dot on each latency tile is the same colour that series
+      uses in the charts below. Identity is then carried by position and
+      label as well as by hue, and the eye can connect the number at the top
+      to the line further down.
+    -->
+    <div class="tile">
+      <span class="tile-label"><span class="key key-gateway"></span>Gateway</span>
+      <span class="tile-value" id="tile-gateway">&mdash;</span>
+      <span class="tile-note" id="tile-gateway-loss"></span>
+    </div>
+    <div class="tile">
+      <span class="tile-label"><span class="key key-internet"></span>Internet</span>
+      <span class="tile-value" id="tile-internet">&mdash;</span>
+      <span class="tile-note" id="tile-internet-loss"></span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">DNS lookup</span>
+      <span class="tile-value" id="tile-dns">&mdash;</span>
+      <span class="tile-note" id="tile-dns-note"></span>
+    </div>
+  </section>
+
+  <div class="warnings" id="warnings" hidden></div>
+
+  <!-- THE ANSWER. First thing on the page, before any chart, because the
+       question a user arrives with is "what is wrong and what do I do" -- not
+       "show me some graphs". Everything below this is the evidence for it. -->
+  <section class="verdict" id="verdict" hidden>
+    <p class="verdict-label">What is wrong</p>
+    <h2 class="verdict-headline" id="verdict-headline"></h2>
+    <p class="verdict-detail" id="verdict-detail"></p>
+  </section>
+
+  <section class="fixes" id="fixes-section" hidden>
+    <h2>How to fix it</h2>
+    <p class="caption-note">Ranked by how much of the trouble each one explains.
+      Start at the top.</p>
+    <div class="fix-list" id="fix-list"></div>
+  </section>
+
+  <!-- The supporting analysis, below the answer it supports. -->
+  <section class="findings" aria-label="What the data shows">
+    <h2>What the data shows</h2>
+    <p class="caption-note" id="findings-coverage"></p>
+    <ul class="finding-list" id="finding-list"></ul>
+  </section>
+
+  <section class="card events-card" id="events-card" hidden>
+    <h2>Degraded periods</h2>
+    <p class="caption-note" id="events-note"></p>
+    <div class="table-wrap">
+      <table id="events-table">
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Lasted</th>
+            <th scope="col">Looked like</th>
+            <th scope="col">Worst reading</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Filters sit in one row above the charts they control. -->
+  <section class="controls">
+    <div class="range-group" role="group" aria-label="Time range">
+      <button type="button" class="range" data-range="hour" aria-pressed="true">Last hour</button>
+      <button type="button" class="range" data-range="day" aria-pressed="false">Last day</button>
+      <button type="button" class="range" data-range="week" aria-pressed="false">Last week</button>
+    </div>
+    <p class="coverage" id="coverage"></p>
+  </section>
+
+  <section class="charts">
+    <figure class="card">
+      <figcaption>
+        <h2>Signal strength</h2>
+        <p class="caption-note" id="note-signal">Higher is better. Gaps mean the adapter was disconnected.</p>
+      </figcaption>
+      <div class="canvas-wrap"><canvas id="chart-signal"></canvas></div>
+    </figure>
+
+    <figure class="card">
+      <figcaption>
+        <h2>Latency</h2>
+        <p class="caption-note" id="note-latency">
+          Gateway is the WiFi hop to your router. Internet is that hop plus everything beyond it.
+        </p>
+      </figcaption>
+      <div class="canvas-wrap"><canvas id="chart-latency"></canvas></div>
+    </figure>
+
+    <figure class="card">
+      <figcaption>
+        <h2>Packet loss</h2>
+        <p class="caption-note" id="note-loss">Anything above zero means packets went missing.</p>
+      </figcaption>
+      <div class="canvas-wrap"><canvas id="chart-loss"></canvas></div>
+    </figure>
+  </section>
+
+  <section class="airwaves">
+    <figure class="card">
+      <figcaption>
+        <h2>Channel crowding</h2>
+        <p class="caption-note" id="note-channels">Radios seen on each channel in the most recent scan.</p>
+      </figcaption>
+      <div class="canvas-wrap short"><canvas id="chart-channels"></canvas></div>
+    </figure>
+
+    <div class="card">
+      <h2>Nearby networks</h2>
+      <p class="caption-note">Strongest first. A hidden network still occupies a channel.</p>
+      <div class="table-wrap">
+        <table id="networks-table">
+          <thead>
+            <tr>
+              <th scope="col">Network</th>
+              <th scope="col" class="num">Signal</th>
+              <th scope="col" class="num">Channel</th>
+              <th scope="col" class="num">Band</th>
+              <th scope="col">Radio</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="page-footer" id="footer"></footer>
+</main>
+
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

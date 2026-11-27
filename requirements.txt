@@ -1,0 +1,5 @@
+# Phases 1-3 need nothing beyond the Python standard library.
+# Flask arrives with the Phase 4 dashboard and is the project's only
+# dependency. Chart.js is vendored in wifidiag/web/static/ rather than
+# installed, and rather than loaded from a CDN -- see the note in index.html.
+Flask>=3.0

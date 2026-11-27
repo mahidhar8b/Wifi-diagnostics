@@ -1,0 +1,14 @@
+
+Interface name : Wi-Fi 
+There are 2 networks currently visible. 
+
+SSID 1 : BrokenNet
+    Network type            : Infrastructure
+    BSSID 1                 : not-a-mac-address
+         Signal             : 50%  
+         Channel            : 3 
+
+SSID 2 : PartialNet
+    Network type            : Infrastructure
+    BSSID 1                 : de:ad:be:ef:00:01
+         Radio type         : 802.11n

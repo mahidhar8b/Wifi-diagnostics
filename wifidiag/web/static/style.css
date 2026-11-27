@@ -1,0 +1,396 @@
+/* Plain CSS, no build step, no framework.
+ *
+ * Colours are declared once as custom properties ("CSS variables") and used
+ * by role everywhere else. That is what makes the dark theme a handful of
+ * overrides instead of a second stylesheet -- and it lets the charts read the
+ * same values out of the page, so the lines can never drift out of step with
+ * the rest of the design.
+ */
+
+:root {
+  color-scheme: light;
+
+  --page:            #f9f9f7;
+  --surface:         #fcfcfb;
+  --text-primary:    #0b0b0b;
+  --text-secondary:  #52514e;
+  --text-muted:      #898781;
+  --gridline:        #e1e0d9;
+  --axis:            #c3c2b7;
+  --border:          rgba(11, 11, 11, 0.10);
+
+  /* Series colours. Gateway is always blue and internet always orange, in
+   * every chart and in the tiles at the top: colour follows the thing being
+   * measured, never the position it happens to occupy in a chart. */
+  --series-gateway:  #2a78d6;
+  --series-internet: #eb6834;
+  --series-signal:   #2a78d6;
+  --series-others:   #2a78d6;
+  --series-ours:     #eb6834;
+
+  --status-good:     #0ca30c;
+  --status-warning:  #fab219;
+  --status-critical: #d03b3b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --page:            #0d0d0d;
+    --surface:         #1a1a19;
+    --text-primary:    #ffffff;
+    --text-secondary:  #c3c2b7;
+    --text-muted:      #898781;
+    --gridline:        #2c2c2a;
+    --axis:            #383835;
+    --border:          rgba(255, 255, 255, 0.10);
+
+    /* Not an automatic flip: these are the same hues re-stepped so they stay
+     * readable against a dark surface. */
+    --series-gateway:  #3987e5;
+    --series-internet: #d95926;
+    --series-signal:   #3987e5;
+    --series-others:   #3987e5;
+    --series-ours:     #d95926;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+  background: var(--page);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1 { font-size: 1.4rem; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 0.95rem; margin: 0; letter-spacing: -0.005em; }
+
+.subtitle { margin: 0.2rem 0 0; color: var(--text-secondary); font-size: 0.9rem; }
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+/* --- freshness indicator -------------------------------------------------
+ * A dashboard that shows a stale reading as though it were live is worse
+ * than one that shows nothing, so the age of the last sample is always on
+ * screen. Colour alone never carries this: there is text beside the dot. */
+.freshness {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); flex: none; }
+.dot.live   { background: var(--status-good); }
+.dot.stale  { background: var(--status-warning); }
+.dot.broken { background: var(--status-critical); }
+
+/* --- stat tiles ---------------------------------------------------------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.8rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.tile-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.tile-value { font-size: 1.35rem; font-weight: 600; }
+.tile-note {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  min-height: 1.2em;
+}
+
+/* The small square that ties a tile to its line in the charts below. */
+.key { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.key-gateway  { background: var(--series-gateway); }
+.key-internet { background: var(--series-internet); }
+
+/* --- warnings ------------------------------------------------------------ */
+.warnings {
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--status-warning);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+/* --- controls ------------------------------------------------------------ */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.range-group { display: flex; gap: 0.4rem; }
+.range {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.range:hover { color: var(--text-primary); }
+.range[aria-pressed="true"] {
+  background: var(--text-primary);
+  color: var(--page);
+  border-color: var(--text-primary);
+}
+.coverage { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+
+/* --- cards and charts ---------------------------------------------------- */
+.charts { display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
+.airwaves {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+}
+
+/* A grid item defaults to min-width:auto, which means it refuses to shrink
+ * below the width of its own content. The networks table sets white-space:
+ * nowrap, so without this the table would push its card wide, the card would
+ * push the grid wide, and the whole PAGE would scroll sideways on a phone
+ * instead of the table scrolling inside its own box. min-width: 0 lets the
+ * card shrink so that .table-wrap's overflow-x can do its job. */
+.charts > *,
+.airwaves > *,
+.tiles > * { min-width: 0; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.1rem 1.1rem;
+  margin: 0;
+}
+figcaption { margin-bottom: 0.6rem; }
+.caption-note { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+
+/* Chart.js needs a sized parent to be responsive without stretching forever. */
+.canvas-wrap { position: relative; height: 220px; }
+.canvas-wrap.short { height: 200px; }
+
+/* --- table --------------------------------------------------------------- */
+.table-wrap { overflow-x: auto; margin-top: 0.7rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td {
+  text-align: left;
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  border-bottom: 1px solid var(--gridline);
+  white-space: nowrap;
+}
+th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+/* tabular-nums keeps digits in a column lined up vertically. */
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 1rem; }
+tr.ours td { font-weight: 600; }
+.hidden-ssid { color: var(--text-muted); font-style: italic; }
+.badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--page);
+  background: var(--series-ours);
+}
+
+/* --- empty state and footer ---------------------------------------------- */
+.empty {
+  max-width: 30rem;
+  padding: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.empty h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+.empty pre {
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.7rem 0.9rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+.page-footer {
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* --- findings (Phase 5) --------------------------------------------------
+ * Each finding carries a confidence badge. The four states are visually
+ * distinct because they mean genuinely different things, and the most
+ * important distinction is the one usually lost: "we looked and found
+ * nothing" is a result, while "not enough data" is an admission. */
+.findings { margin-bottom: 1.25rem; }
+.findings > h2 { margin-bottom: 0.15rem; }
+
+.finding-list { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.finding {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--text-muted);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+.finding-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.finding-detail { margin: 0.35rem 0 0; font-size: 0.85rem; color: var(--text-secondary); }
+
+/* The badge always carries a WORD. Colour is the secondary cue, never the
+ * only one -- these four states must be distinguishable without it. */
+.confidence {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.finding.supported    { border-left-color: var(--status-good); }
+.finding.tentative    { border-left-color: var(--status-warning); }
+.finding.none         { border-left-color: var(--text-muted); }
+.finding.insufficient { border-left-color: var(--axis); }
+.finding.insufficient .finding-headline { font-weight: 500; color: var(--text-secondary); }
+
+.events-card { margin-bottom: 0.75rem; }
+
+
+/* --- the verdict and the fixes (Phase 6) ---------------------------------
+ * The answer gets the most visual weight on the page. Everything else is
+ * evidence, and evidence should not out-shout the conclusion it supports. */
+.verdict {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--status-critical);
+  border-radius: 12px;
+  padding: 1.1rem 1.3rem;
+  margin-bottom: 0.75rem;
+}
+.verdict.all-clear { border-left-color: var(--status-good); }
+.verdict-label {
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.verdict-headline { font-size: 1.15rem; line-height: 1.35; margin: 0; }
+.verdict-detail { margin: 0.5rem 0 0; font-size: 0.88rem; color: var(--text-secondary); }
+
+.fixes { margin-bottom: 1.25rem; }
+.fix-list { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
+.fix {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+}
+.fix-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.fix-rank {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.fix-share {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.fix-summary { font-weight: 600; font-size: 0.95rem; margin: 0; }
+.fix-evidence {
+  margin: 0.45rem 0 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--gridline);
+}
+/* The steps are the payload of the whole project, so they get room to
+ * breathe and are numbered rather than bulleted -- they are an order. */
+.fix-steps { margin: 0.7rem 0 0; padding-left: 1.3rem; font-size: 0.87rem; }
+.fix-steps li { margin-bottom: 0.35rem; }
+.fix-verify {
+  margin: 0.7rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.fix-certainty {
+  font-size: 0.72rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+}
+.fix-certainty.certain { color: var(--status-good); }
+.fix-certainty.unknown { color: var(--status-warning); }
+.fixes > *, .fix-list > * { min-width: 0; }
